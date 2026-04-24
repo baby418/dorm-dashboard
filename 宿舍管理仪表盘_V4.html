@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>亚信科技宿舍管理仪表盘</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .header h1 {
+            color: #2c3e50;
+            font-size: 36px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .upload-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .upload-section h3 {
+            color: #2c3e50;
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+        .upload-section p {
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+        .upload-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .upload-btn input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .filters {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .filter-group label {
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+        .filter-group select,
+        .filter-group input {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+        .filter-group select {
+            min-width: 150px;
+        }
+        .filter-group input {
+            min-width: 200px;
+        }
+        .stats-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .stats-container h3 {
+            color: #2c3e50;
+            font-size: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.3s ease;
+            border: 1px solid #e9ecef;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .stat-card h4 {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .stat-card .formula {
+            font-size: 12px;
+            color: #95a5a6;
+            margin-bottom: 10px;
+        }
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        .stat-card .unit {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        .charts-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .charts-section h3 {
+            color: #2c3e50;
+            font-size: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .chart-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            height: 300px;
+        }
+        .chart-container h4 {
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        .chart-wrapper {
+            height: 250px;
+        }
+        .pie-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 15px;
+        }
+        .pie-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #555;
+        }
+        .pie-legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        .table-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        .table-section h3 {
+            color: #2c3e50;
+            font-size: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .zero-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .zero-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .zero-card .bu {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+        }
+        .zero-card .cnt {
+            color: #e74c3c;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+        }
+        table th,
+        table td {
+            padding: 12px 15px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        table tr:hover {
+            background: #f8f9fa;
+        }
+        .footer {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+        .export-btn {
+            display: inline-block;
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            .filters {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .filter-group {
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>亚信科技宿舍管理仪表盘</h1>
+        </div>
+        
+        <div class="upload-section">
+            <h3>📁 上传Excel文件</h3>
+            <p>请上传包含宿舍数据的Excel文件，系统将自动分析并生成仪表盘</p>
+            <label class="upload-btn">
+                📤 选择文件
+                <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="handleFileUpload(event)">
+            </label>
+            <div id="uploadStatus" style="margin-top:10px;color:#80868b;font-size:13px"></div>
+        </div>
+        
+        <div class="filters" id="filters" style="display:none">
+            <div class="filter-group"><label>业务单元</label><select id="buFilter" onchange="applyFilters()"><option value="all">全部 BU</option></select></div>
+            <div class="filter-group"><label>城市</label><select id="cityFilter" onchange="applyFilters()"><option value="all">全部城市</option></select></div>
+            <div class="filter-group"><label>搜索宿舍</label><input type="text" id="searchInput" placeholder="输入宿舍ID..." oninput="applyFilters()"></div>
+            <div class="filter-group"><label>排序</label><select id="sortSelect" onchange="applyFilters()"><option value="总预订率-desc">预订率 ↓</option><option value="总预订率-asc">预订率 ↑</option><option value="空置率-desc">空置率 ↓</option><option value="_vacancy_cost-desc">空置成本 ↓</option><option value="签到入住率-desc">签到率 ↓</option></select></div>
+        </div>
+        
+        <div class="stats-container" id="statsContainer" style="display:none">
+            <h3>📊 宿舍基础数据</h3>
+            <div class="stats-grid" id="statsGrid">
+                <!-- 面积相关 -->
+                <div class="stat-card">
+                    <h4>人均面积</h4>
+                    <div class="formula">面积求和 / 床位数求和</div>
+                    <div class="value" id="perCapitaArea">0<span class="unit">㎡/人</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>日均宿舍面积</h4>
+                    <div class="formula">面积求和 / 工作日天数</div>
+                    <div class="value" id="dailyArea">0<span class="unit">㎡/天</span></div>
+                </div>
+                
+                <!-- 金额相关 -->
+                <div class="stat-card">
+                    <h4>日均月租金</h4>
+                    <div class="formula">Σ月租金 / 工作日天数</div>
+                    <div class="value" id="totalRent">¥0<span class="unit">/天</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>套均成本</h4>
+                    <div class="formula">月租金求和 / 总记录计数</div>
+                    <div class="value" id="avgUnitCost">¥0</div>
+                </div>
+                <div class="stat-card">
+                    <h4>每平米租金</h4>
+                    <div class="formula">月租金求和 / 面积求和</div>
+                    <div class="value" id="rentPerSqm">¥0<span class="unit">/㎡</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>月空置成本</h4>
+                    <div class="formula">空置床位数 × 日均床位成本</div>
+                    <div class="value" id="vacancyCost">¥0</div>
+                </div>
+                <div class="stat-card">
+                    <h4>日均床位成本</h4>
+                    <div class="formula">(Σ月租金/Σ床位) / 31天</div>
+                    <div class="value" id="dailyCost">¥0<span class="unit">/床/天</span></div>
+                </div>
+                
+                <!-- 数量相关 -->
+                <div class="stat-card">
+                    <h4>日均床位数</h4>
+                    <div class="formula">总床位数 / 工作日天数</div>
+                    <div class="value" id="totalBeds">0<span class="unit">张/天</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>宿舍数量</h4>
+                    <div class="formula">总记录数 / 工作日天数</div>
+                    <div class="value" id="dormCountCard">0<span class="unit">间</span></div>
+                </div>
+                
+                <!-- 百分比相关 -->
+                <div class="stat-card">
+                    <h4>总预订率</h4>
+                    <div class="formula">(Σ差旅+Σ本地) / Σ床位</div>
+                    <div class="value" id="avgBooking">0<span class="unit">%</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>总签到率</h4>
+                    <div class="formula">(Σ差旅+Σ已签) / Σ订单总数</div>
+                    <div class="value" id="avgCheckin">0<span class="unit">%</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>签到入住率</h4>
+                    <div class="formula">(Σ差旅+Σ已签) / Σ床位</div>
+                    <div class="value" id="checkinRate">0<span class="unit">%</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>平均空置率</h4>
+                    <div class="formula">(Σ床位-Σ差旅-Σ已签) / Σ床位</div>
+                    <div class="value" id="avgVacancy">0<span class="unit">%</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>差旅订单率</h4>
+                    <div class="formula">Σ差旅订单 / Σ订单总数</div>
+                    <div class="value" id="travelOrderRate">0<span class="unit">%</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>本地订单率</h4>
+                    <div class="formula">Σ本地订单 / Σ订单总数</div>
+                    <div class="value" id="localOrderRate">0<span class="unit">%</span></div>
+                </div>
+                <div class="stat-card">
+                    <h4>0签到宿舍数</h4>
+                    <div class="formula">整月已签+差旅=0的宿舍数</div>
+                    <div class="value" id="zeroCount">0<span class="unit">间</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="charts-section" id="chartsSection" style="display:none">
+            <h3>📊 数据可视化</h3>
+            <div style="display:flex;gap:20px;flex-wrap:wrap">
+                <div style="flex:1;min:300px">
+                    <h4 style="text-align:center;color:#667eea;margin:0 0 10px">📈 各BU月空置成本</h4>
+                    <div style="height:300px"><canvas id="buCostChart"></canvas></div>
+                </div>
+                <div style="flex:1;min:300px">
+                    <h4 style="text-align:center;color:#667eea;margin:0 0 10px">📈 签到入住率和预定率</h4>
+                    <div style="height:300px"><canvas id="compareChart"></canvas></div>
+                </div>
+            </div>
+            <div style="display:flex;gap:20px;flex-wrap:wrap;margin:20px 0">
+                <div style="flex:1;min:300px">
+                    <h4 style="text-align:center;color:#667eea;margin:0 0 10px">📈 月度人·天使用分布</h4>
+                    <div style="height:300px"><canvas id="pieChart"></canvas></div>
+                    <div id="pieLegend" class="pie-legend"></div>
+                </div>
+                <div style="flex:1;min:300px">
+                    <h4 style="text-align:center;color:#667eea;margin:0 0 10px">📈 各BU宿舍数量</h4>
+                    <div style="height:300px"><canvas id="dormPieChart"></canvas></div>
+                    <div id="dormPieLegend" class="pie-legend"></div>
+                </div>
+            </div>
+            <div style="display:flex;gap:20px;flex-wrap:wrap;margin:20px 0">
+                <div style="flex:1;min:400px">
+                    <h4 style="text-align:center;color:#667eea;margin:0 0 10px">🗺️ 各省份宿舍存量</h4>
+                    <div style="height:500px"><div id="provinceChart" style="width:100%;height:100%"></div></div>
+                </div>
+                <div style="flex:1;min:400px">
+                    <h4 style="text-align:center;color:#667eea;margin:0 0 10px">🗺️ 各省份签到入住率</h4>
+                    <div style="height:500px"><div id="provinceCheckinChart" style="width:100%;height:100%"></div></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="charts-section" id="chartsGridSection" style="display:none">
+            <h3>📊 0签到宿舍分析</h3>
+            <div style="flex:1;min:300px">
+                <h4 style="text-align:center;color:#b87b7b;margin:0 0 10px">📈 0签到宿舍各BU分布</h4>
+                <div style="height:300px"><canvas id="zeroBuChart"></canvas></div>
+            </div>
+            <div class="zero-grid" id="zeroGrid"></div>
+        </div>
+        
+        <div class="table-section" id="tableSection" style="display:none">
+            <h3>📋 各省份宿舍存量明细</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>省份</th>
+                        <th>宿舍数量</th>
+                        <th>总床位数</th>
+                        <th>总已签</th>
+                        <th>总差旅</th>
+                        <th>总空置床</th>
+                        <th>总空置成本</th>
+                    </tr>
+                </thead>
+                <tbody id="provinceBody"></tbody>
+            </table>
+            
+            <div style="display:flex;gap:12px;margin:16px 0;flex-wrap:wrap">
+                <div style="flex:1;min:100px;background:#fff3f3;border-radius:10px;padding:14px;text-align:center;border:1px solid #C9393A">
+                    <div style="font-size:24px;font-weight:700;color:#C9393A" id="redDormCount">0间</div>
+                    <div style="color:#666;font-size:12px">🔴 红色低效（&lt;36%）</div>
+                </div>
+                <div style="flex:1;min:100px;background:#fff8f0;border-radius:10px;padding:14px;text-align:center;border:1px solid #E8832A">
+                    <div style="font-size:24px;font-weight:700;color:#E8832A" id="orangeDormCount">0间</div>
+                    <div style="color:#666;font-size:12px">🟠 橙色低效（36%-50%）</div>
+                </div>
+                <div style="flex:1;min:100px;background:#f8f8f8;border-radius:10px;padding:14px;text-align:center;border:1px solid #ddd">
+                    <div style="font-size:24px;font-weight:700;color:#333" id="lowEffRent">¥0</div>
+                    <div style="color:#666;font-size:12px">低效月租金合计</div>
+                </div>
+                <div style="flex:1;min:100px;background:#f8f8f8;border-radius:10px;padding:14px;text-align:center;border:1px solid #ddd">
+                    <div style="font-size:24px;font-weight:700;color:#333" id="lowEffCost">¥0</div>
+                    <div style="color:#666;font-size:12px">低效月空置成本</div>
+                </div>
+            </div>
+            
+            <div style="display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 20px">
+                <div style="flex:1;min:280px">
+                    <h4 style="text-align:center;color:#C9393A;margin:0 0 8px">🔴 红色低效宿舍（各BU分布）</h4>
+                    <div style="height:180px"><canvas id="lowEffRedChart"></canvas></div>
+                </div>
+                <div style="flex:1;min:280px">
+                    <h4 style="text-align:center;color:#E8832A;margin:0 0 8px">🟠 橙色低效宿舍（各BU分布）</h4>
+                    <div style="height:180px"><canvas id="lowEffOrangeChart"></canvas></div>
+                </div>
+            </div>
+            
+            <h3 style="text-align:center;color:#b87b7b;font-weight:700;background:#fde8e8;padding:8px 12px;border-radius:6px;margin:0 0 10px">🔴 红色低效宿舍（入住率&lt;36%）</h3>
+            <table style="width:100%;border-collapse:collapse;font-size:13px">
+                <thead><tr style="background:#fde8e8">
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">宿舍编码</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">BU</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">城市</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">床位</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">管理员</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">月均入住率</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">月租金</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">月空置成本</th>
+                </tr></thead>
+                <tbody id="redDormTable"></tbody>
+            </table>
+            
+            <h3 style="text-align:center;color:#b87b7b;font-weight:700;background:#fef3e2;padding:8px 12px;border-radius:6px;margin:16px 0 10px">🟠 橙色低效宿舍（入住率36%-50%）</h3>
+            <table style="width:100%;border-collapse:collapse;font-size:13px">
+                <thead><tr style="background:#fef3e2">
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">宿舍编码</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">BU</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">城市</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">床位</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">管理员</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">月均入住率</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">月租金</th>
+                    <th style="padding:7px 10px;text-align:center;font-weight:600">月空置成本</th>
+                </tr></thead>
+                <tbody id="orangeDormTable"></tbody>
+            </table>
+            
+            <div style="text-align:center">
+                <button class="export-btn" onclick="exportToCSV()">📥 导出CSV</button>
+            </div>
+        </div>
+        
+        <div class="footer" id="footer" style="display:none">
+            <p>📅 数据来源于上传的Excel文件 | OpenClaw</p>
+        </div>
+    </div>
+    
+    <script>
+        var allData = [];
+        var filteredData = [];
+        var charts = {};
+        
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    processExcelData(jsonData);
+                    
+                    document.getElementById('uploadStatus').textContent = `✅ 成功上传文件：${file.name}，共 ${allData.length} 条记录`;
+                    
+                    document.getElementById('filters').style.display = 'flex';
+                    document.getElementById('statsContainer').style.display = 'block';
+                    document.getElementById('chartsSection').style.display = 'block';
+                    document.getElementById('chartsGridSection').style.display = 'block';
+                    document.getElementById('tableSection').style.display = 'block';
+                    document.getElementById('footer').style.display = 'block';
+                    
+                    init();
+                } catch (error) {
+                    document.getElementById('uploadStatus').textContent = `❌ 上传失败：${error.message}`;
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+        
+        function processExcelData(jsonData) {
+            allData = jsonData.map((row, index) => {
+                const beds = parseFloat(row['床位数']) || 0;
+                const signed = parseFloat(row['已签']) || 0;
+                const travel = parseFloat(row['差旅订单数']) || 0;
+                const local = parseFloat(row['本地订单数']) || 0;
+                const totalOrders = parseFloat(row['订单总数']) || 0;
+                const monthlyRent = parseFloat(row['月租金']) || 0;
+                const localEmployees = parseFloat(row['本地员工']) || 0;
+                const localSigned = parseFloat(row['本地已签数']) || 0;
+                const dormManager = row['宿舍管理员'] || '';
+                const area = parseFloat(row['面积']) || 0;
+                
+                const bookingRate = totalOrders > 0 ? (signed + travel) / totalOrders : 0;
+                const checkinRate = totalOrders > 0 ? (signed + travel) / totalOrders : 0;
+                const vacancyRate = beds > 0 ? (beds - signed - travel) / beds : 0;
+                const daysInMonth = 30; // 默认为30天
+                const dailyCost = beds > 0 ? (monthlyRent / beds) / daysInMonth : 0;
+                const vacantBeds = Math.max(0, beds - signed - travel);
+                const vacancyCost = vacantBeds * dailyCost;
+                
+                return {
+                    ...row,
+                    dorm_id: row['编码'] || row['宿舍ID'] || `D${index + 1}`,
+                    BU: row['BU'] || row['bu'] || '未知',
+                    省份: row['省份'] || row['province'] || '未知',
+                    城市: row['城市'] || row['city'] || '未知',
+                    床位数: beds,
+                    已签: signed,
+                    差旅订单数: travel,
+                    本地订单数: local,
+                    订单总数: totalOrders,
+                    月租金: monthlyRent,
+                    本地员工: localEmployees,
+                    本地已签数: localSigned,
+                    宿舍管理员: dormManager,
+                    面积: area,
+                    总预订率: bookingRate,
+                    签到入住率: checkinRate,
+                    空置率: vacancyRate,
+                    _vacant_beds: vacantBeds,
+                    _vacancy_cost: vacancyCost
+                };
+            });
+            
+            const uniqueDates = new Set(allData.map(row => row['日期']));
+            window.workdayCount = uniqueDates.size;
+        }
+        
+        function init() {
+            filteredData = allData;
+            var bus = [...new Set(allData.map(function(d){return d['BU'];}))].sort();
+            document.getElementById('buFilter').innerHTML = '<option value="all">全部 BU</option>' + bus.map(function(b){return '<option value="'+b+'">'+b+'</option>';}).join('');
+            var cities = [...new Set(allData.map(function(d){return d['城市'];}))].sort();
+            document.getElementById('cityFilter').innerHTML = '<option value="all">全部城市</option>' + cities.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+            buildZeroGrid(allData);
+            buildProvinceTable(allData);
+            updateStats();
+            updateCharts();
+            updateTable();
+            renderLowEffChart();
+        }
+        
+        function buildZeroGrid(data) {
+            var dormMonth = {};
+            data.forEach(function(r) {
+                var id = r['dorm_id'];
+                if (!dormMonth[id]) {
+                    dormMonth[id] = {
+                        dorm_id: id,
+                        BU: r['BU'],
+                        省份: r['省份'],
+                        城市: r['城市'],
+                        宿舍管理员: r['宿舍管理员'] || '未知',
+                        已签: 0,
+                        差旅: 0
+                    };
+                }
+                dormMonth[id].已签 += r['已签'] || 0;
+                dormMonth[id].差旅 += r['差旅订单数'] || 0;
+            });
+            var zero = Object.values(dormMonth).filter(function(d){ return (d.已签 + d.差旅) === 0; });
+            document.getElementById('zeroCount').textContent = zero.length;
+            
+            var bm = {};
+            zero.forEach(function(d){ 
+                var b = d.BU;
+                if(!bm[b]) bm[b] = {count:0, dorms:[]};
+                bm[b].count++;
+                bm[b].dorms.push(d);
+            });
+            
+            var entries = Object.keys(bm).map(function(b){return [b,bm[b]];}).sort(function(a,b){return b[1].count-a[1].count;});
+            
+            document.getElementById('zeroGrid').innerHTML = entries.map(function(e){ 
+                var bu = e[0];
+                var info = e[1];
+                var dormList = info.dorms.map(function(dorm){ 
+                    return '<div style="margin:5px 0;padding:5px;background:#f0f0f0;border-radius:4px;font-size:12px;">' +
+                           '宿舍编码: <strong>' + dorm.dorm_id + '</strong> | 城市: ' + dorm.城市 + ' | 管理员: ' + dorm.宿舍管理员 +
+                           '</div>';
+                }).join('');
+                
+                return '<div class="zero-card">' +
+                       '<div class="bu">' + bu + '</div>' +
+                       '<div class="cnt">' + info.count + '间</div>' +
+                       '<div style="margin-top:8px;">' + dormList + '</div>' +
+                       '</div>';
+            }).join('');
+        }
+        
+        function buildProvinceTable(data) {
+            var pd = {};
+            data.forEach(function(r) {
+                var p = r['省份'];
+                if (!pd[p]) pd[p]={count:0,beds:0,signed:0,travel:0,vacant:0,cost:0};
+                pd[p].count++;
+                pd[p].beds += r['床位数']||0;
+                pd[p].signed += r['已签']||0;
+                pd[p].travel += r['差旅订单数']||0;
+                pd[p].vacant += r['_vacant_beds']||0;
+                pd[p].cost += r['_vacancy_cost']||0;
+            });
+            var wd=window.workdayCount || 22;
+            var rows = Object.keys(pd).map(function(p){return [p,pd[p]];}).sort(function(a,b){return b[1].cost-a[1].cost;}).map(function(e){ 
+                var count=Math.round(e[1].count/wd);
+                var beds=Math.round(e[1].beds/wd);
+                var signed=Math.round(e[1].signed/wd);
+                var travel=Math.round(e[1].travel/wd);
+                var vacant=Math.round(e[1].vacant/wd);
+                var cost=Math.round(e[1].cost/wd);
+                return '<tr><td>'+e[0]+'</td><td>'+count+'</td><td>'+beds+'</td><td>'+signed+'</td><td>'+travel+'</td><td>'+vacant+'</td><td>¥'+cost.toLocaleString()+'</td></tr>';
+            }).join('');
+            document.getElementById('provinceBody').innerHTML = rows;
+        }
+        
+        function applyFilters() {
+            var bu = document.getElementById('buFilter').value;
+            var city = document.getElementById('cityFilter').value;
+            var search = (document.getElementById('searchInput').value||'').trim();
+            var sortVal = (document.getElementById('sortSelect').value||'总预订率-desc');
+            var parts = sortVal.split('-');
+            var sortKey = parts[0], sortDir = parts[1];
+            filteredData = allData.filter(function(r){ 
+                if(bu!=='all'&&r['BU']!==bu) return false;
+                if(city!=='all'&&r['城市']!==city) return false;
+                if(search&&String(r['dorm_id'])!==search) return false;
+                return true;
+            });
+            if(sortKey){ 
+                filteredData.sort(function(a,b){ 
+                    var av=a[sortKey]||0,bv=b[sortKey]||0;
+                    var cmp=typeof av==='string'?av.localeCompare(bv):av-bv;
+                    return sortDir==='asc'?cmp:-cmp;
+                });
+            }
+            buildZeroGrid(filteredData);
+            buildProvinceTable(filteredData);
+            updateStats();
+            updateCharts();
+            updateTable();
+        }
+        
+        function updateStats() {
+            var wd = window.workdayCount || 22;
+            var tr = filteredData.reduce(function(s,r){return s+(r['月租金']||0);},0);
+            var tb = filteredData.reduce(function(s,r){return s+(r['床位数']||0);},0);
+            var ts = filteredData.reduce(function(s,r){return s+(r['已签']||0);},0);
+            var tt = filteredData.reduce(function(s,r){return s+(r['差旅订单数']||0);},0);
+            var to = filteredData.reduce(function(s,r){return s+(r['订单总数']||0);},0);
+            var le = filteredData.reduce(function(s,r){return s+(r['本地员工']||0);},0);
+            var lo = filteredData.reduce(function(s,r){return s+(r['本地订单数']||0);},0);
+            var ls = filteredData.reduce(function(s,r){return s+(r['本地已签数']||0);},0);
+            var ta = filteredData.reduce(function(s,r){return s+(r['面积']||0);},0);
+            
+            var monthlyRentPerDay = wd > 0 ? tr / wd : 0;
+            var vacancyRate = tb>0?(tb-tt-ts)/tb:0;
+            var travelOrderRate = to>0?tt/to:0;
+            var localOrderRate = to>0?lo/to:0;
+            var bookingRate = tb>0?(tt+lo)/tb:0;
+            var totalCheckinRate = to>0?(tt+ts)/to:0;
+            var checkinRate = tb>0?(tt+ts)/tb:0;
+            var localCheckinRate = le>0?ls/le:0;
+            var daysInMonth = 30; // 默认为30天
+            var dailyCost = tb > 0 ? (tr/tb)/daysInMonth : 0;
+            var vacantBeds = Math.max(0,tb-tt-ts);
+            var vacancyCost = vacantBeds * dailyCost;
+            var dormCount = wd > 0 ? Math.round(filteredData.length / wd) : 0;
+            var dailyBeds = wd > 0 ? tb / wd : 0;
+            var dailyArea = wd > 0 ? ta / wd : 0;
+            var avgUnitCost = filteredData.length > 0 ? tr / filteredData.length : 0;
+            var rentPerSqm = ta > 0 ? tr / ta : 0;
+            var perCapitaArea = tb > 0 ? ta / tb : 0;
+            
+            function set(id, html){ var el=document.getElementById(id); if(el) el.innerHTML=html; }
+            set('totalRent', Math.round(monthlyRentPerDay).toLocaleString()+'<span class="unit">元/天</span>');
+            set('avgBooking', (bookingRate*100).toFixed(1)+'<span class="unit">%</span>');
+            set('totalBeds', Math.round(dailyBeds).toLocaleString()+'<span class="unit">张/天</span>');
+            set('avgCheckin', (totalCheckinRate*100).toFixed(1)+'<span class="unit">%</span>');
+            set('checkinRate', (checkinRate*100).toFixed(1)+'<span class="unit">%</span>');
+            set('avgVacancy', (vacancyRate*100).toFixed(1)+'<span class="unit">%</span>');
+            set('travelOrderRate', (travelOrderRate*100).toFixed(1)+'<span class="unit">%</span>');
+            set('localOrderRate', (localOrderRate*100).toFixed(1)+'<span class="unit">%</span>');
+            set('vacancyCost', '¥'+Math.round(vacancyCost).toLocaleString());
+            set('dormCountCard', dormCount+'<span class="unit">间</span>');
+            set('dailyCost', '¥'+dailyCost.toFixed(2)+'<span class="unit">/床/天</span>');
+            set('dailyArea', Math.round(dailyArea).toLocaleString()+'<span class="unit">㎡/天</span>');
+            set('avgUnitCost', '¥'+Math.round(avgUnitCost).toLocaleString());
+            set('rentPerSqm', '¥'+rentPerSqm.toFixed(2)+'<span class="unit">/㎡</span>');
+            set('perCapitaArea', perCapitaArea.toFixed(2)+'<span class="unit">㎡/人</span>');
+        }
+        
+        function updateCharts() {
+            var buCost={};
+            filteredData.forEach(function(r){var b=r['BU'];if(!buCost[b]) buCost[b]=0;buCost[b]+=r['_vacancy_cost']||0;});
+            var buLabels = Object.keys(buCost).sort(function(a,b){return buCost[b]-buCost[a];});
+            var buCosts = buLabels.map(function(b){return Math.round(buCost[b]);});
+            var bvData=filteredData.reduce(function(s,r){return s+(r['床位数']||0);},0);
+            var svData=filteredData.reduce(function(s,r){return s+(r['已签']||0);},0);
+            var tvData=filteredData.reduce(function(s,r){return s+(r['差旅订单数']||0);},0);
+            var loData=filteredData.reduce(function(s,r){return s+(r['本地订单数']||0);},0);
+            var toData=filteredData.reduce(function(s,r){return s+(r['订单总数']||0);},0);
+            var bvPct=(svData+tvData)/bvData*100;
+            var vvPct=100-bvPct;
+            var bookingRate = bvData>0?(tvData+loData)/bvData:0;
+            var checkinRate = bvData>0?(tvData+svData)/bvData:0;
+            
+            var bvChart=document.getElementById('buCostChart');
+            if(bvChart){ 
+                if(charts.buCost) charts.buCost.destroy();
+                charts.buCost=new Chart(bvChart.getContext('2d'),{
+                    type:'bar',
+                    data:{labels:buLabels.map(function(l){return l.replace('亚信科技','');}),
+                          datasets:[{label:'月空置成本',data:buCosts,backgroundColor:'#c4a882',borderColor:'#c4a882',borderWidth:1}]},
+                    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+                });
+            }
+            
+            var c=document.getElementById('compareChart');
+            if(c){ 
+                if(charts.compare) charts.compare.destroy();
+                
+                // 按日期分组计算每日的签到入住率和预定率
+                var dailyData = {};
+                filteredData.forEach(function(r) {
+                    var date = r['日期'] || '未知';
+                    if (!dailyData[date]) {
+                        dailyData[date] = {
+                            beds: 0,
+                            signed: 0,
+                            travel: 0,
+                            local: 0
+                        };
+                    }
+                    dailyData[date].beds += r['床位数'] || 0;
+                    dailyData[date].signed += r['已签'] || 0;
+                    dailyData[date].travel += r['差旅订单数'] || 0;
+                    dailyData[date].local += r['本地订单数'] || 0;
+                });
+                
+                // 转换为数组并排序
+                var dates = Object.keys(dailyData).sort();
+                var checkinRates = [];
+                var bookingRates = [];
+                
+                dates.forEach(function(date) {
+                    var data = dailyData[date];
+                    var checkinRate = data.beds > 0 ? (data.signed + data.travel) / data.beds * 100 : 0;
+                    var bookingRate = data.beds > 0 ? (data.travel + data.local) / data.beds * 100 : 0;
+                    checkinRates.push(checkinRate);
+                    bookingRates.push(bookingRate);
+                });
+                
+                // 如果数据点过多，只显示部分日期
+                var displayDates = dates;
+                if (dates.length > 10) {
+                    displayDates = [];
+                    var step = Math.ceil(dates.length / 10);
+                    for (var i = 0; i < dates.length; i += step) {
+                        displayDates.push(dates[i]);
+                    }
+                }
+                
+                charts.compare=new Chart(c.getContext('2d'),{
+                    type:'line',
+                    data:{labels:displayDates,
+                          datasets:[{label:'签到入住率',data:checkinRates,borderColor:'#6b9bc8',backgroundColor:'rgba(107, 155, 200, 0.1)',tension:0.4,pointRadius:4,pointBackgroundColor:'#6b9bc8'},
+                                   {label:'预定率',data:bookingRates,borderColor:'#94b894',backgroundColor:'rgba(148, 184, 148, 0.1)',tension:0.4,pointRadius:4,pointBackgroundColor:'#94b894'}]},
+                    options:{responsive:true,maintainAspectRatio:false,
+                             plugins:{legend:{display:true,position:'top'},
+                                      title: {display: true, text: '整月趋势分析', font: {size: 14}}},
+                             scales:{y:{max:100,ticks:{callback:function(v){return v+'%';}}}}}  
+                });
+            }
+            
+            var p=document.getElementById('pieChart');
+            if(p){ 
+                if(charts.pie) charts.pie.destroy();
+                charts.pie=new Chart(p.getContext('2d'),{
+                    type:'doughnut',
+                    data:{labels:['已签','差旅','空置'],
+                          datasets:[{data:[svData,tvData,Math.max(0,bvData-svData-tvData)],
+                                    backgroundColor:['#6b9bc8','#94b894','#c4a882']}]},
+                    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+                             plugins:{legend:{display:false}}}
+                });
+                var total=svData+tvData+Math.max(0,bvData-svData-tvData);
+                var pieColors=['#6b9bc8','#94b894','#c4a882'];
+                var pieLabels=['已签','差旅','空置'];
+                var pieVals=[svData,tvData,Math.max(0,bvData-svData-tvData)];
+                var pieLegend=document.getElementById('pieLegend');
+                if(pieLegend){
+                    pieLegend.innerHTML=pieLabels.map(function(l,i){
+                        return '<div class="pie-legend-item"><span class="pie-legend-dot" style="background:' + pieColors[i] + '"></span><span>' + l + ': ' + Math.round(pieVals[i]/total*100) + '%</span></div>';
+                    }).join('');
+                }
+            }
+            
+            var d={};
+            filteredData.forEach(function(r){var b=r['BU'];if(!d[b])d[b]=0;d[b]++;});
+            var wd=window.workdayCount || 22;
+            var dl=Object.keys(d).sort(function(a,b){return d[b]-d[a];}),
+                dc=dl.map(function(b){return Math.round(d[b]/wd);});
+            var dormPieColors=['#7b9db8','#8fae9a','#b89f7c','#9a8fb8','#b89b8a','#8fafb8','#b8a08f'];
+            var dx=document.getElementById('dormPieChart');
+            if(dx){ 
+                if(charts.dormPie) charts.dormPie.destroy();
+                charts.dormPie=new Chart(dx.getContext('2d'),{
+                    type:'doughnut',
+                    data:{labels:dl.map(function(l){return l.replace('亚信科技','');}),
+                          datasets:[{data:dc,backgroundColor:dormPieColors}]},
+                    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+                             plugins:{legend:{display:false}}}
+                });
+                var dormLegend=document.getElementById('dormPieLegend');
+                if(dormLegend){ 
+                    dormLegend.innerHTML=dl.map(function(l,i){
+                        return '<div class="pie-legend-item"><span class="pie-legend-dot" style="background:' + dormPieColors[i%dormPieColors.length] + '"></span><span>' + l.replace('亚信科技','') + ': ' + dc[i] + '</span></div>';
+                    }).join('');
+                }
+            }
+            
+            var pc=document.getElementById('provinceChart');
+            if(pc && filteredData.length > 0){ 
+                var pv2={};
+                filteredData.forEach(function(r){var p=r['省份'];if(!pv2[p])pv2[p]=0;pv2[p]++;});
+                var pl2=Object.keys(pv2).sort(function(a,b){return pv2[b]-pv2[a];});
+                var wd=window.workdayCount || 22;
+                var maxVal=Math.max.apply(null,Object.values(pv2).map(function(v){return Math.round(v/wd);}));
+                
+                if (!charts.province || !charts.province.disposed) {
+                    fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
+                        .then(function(res){return res.json();})
+                        .then(function(chinaGeo){ 
+                            echarts.registerMap('china',chinaGeo);
+                            charts.province=echarts.init(pc);
+                            var mapData=pl2.map(function(name){return{name:name,value:Math.round(pv2[name]/wd)};});
+                            charts.province.setOption({
+                                tooltip:{trigger:'item',formatter:function(p){ 
+                                    return p.name+'<br/>宿舍数量: '+p.value+'间';
+                                }},
+                                visualMap:{show:false,min:0,max:maxVal,
+                                          inRange:{color:['#f0f0f0','#b3d9ff','#66b3ff','#1a8cff','#0047b3']}},
+                                series:[{name:'宿舍数',type:'map',map:'china',data:mapData,
+                                         label:{show:true,fontSize:10,color:'#333'},
+                                         emphasis:{label:{show:true,fontSize:12,color:'#000'},
+                                                   itemStyle:{areaColor:'#ffd700'}}}]  
+                            });
+                        });
+                }
+            }
+            
+            var pc2=document.getElementById('provinceCheckinChart');
+            if(pc2 && filteredData.length > 0){ 
+                var pv3={};
+                filteredData.forEach(function(r){var p=r['省份'];if(!pv3[p])pv3[p]={checkin:0,beds:0};
+                    pv3[p].checkin+=(r['已签']+r['差旅订单数']);
+                    pv3[p].beds+=r['床位数'];});
+                var pl3=Object.keys(pv3).sort(function(a,b){return (pv3[b].checkin/pv3[b].beds)-(pv3[a].checkin/pv3[a].beds);});
+                var mapData2=pl3.map(function(name){return{name:name,value:(pv3[name].checkin/pv3[name].beds*100).toFixed(1)};});
+                var maxVal2=Math.max.apply(null,mapData2.map(function(d){return parseFloat(d.value);}));
+                
+                if (!charts.provinceCheckin || !charts.provinceCheckin.disposed) {
+                    fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
+                        .then(function(res){return res.json();})
+                        .then(function(chinaGeo){ 
+                            echarts.registerMap('china',chinaGeo);
+                            charts.provinceCheckin=echarts.init(pc2);
+                            charts.provinceCheckin.setOption({
+                                tooltip:{trigger:'item',formatter:function(p){ 
+                                    return p.name+'<br/>签到入住率: '+p.value+'%';
+                                }},
+                                visualMap:{show:false,min:0,max:maxVal2,
+                                          inRange:{color:['#f0f0f0','#c9e4f6','#74b9ff','#0984e3','#074173']}},
+                                series:[{name:'签到入住率',type:'map',map:'china',data:mapData2,
+                                         label:{show:true,fontSize:10,color:'#333'},
+                                         emphasis:{label:{show:true,fontSize:12,color:'#000'},
+                                                   itemStyle:{areaColor:'#ffd700'}}}]  
+                            });
+                        });
+                }
+            }
+            
+            var dormMonth2={};
+            filteredData.forEach(function(r){var id=r['dorm_id'];if(!dormMonth2[id])dormMonth2[id]={已签:0,差旅:0,BU:r['BU']};dormMonth2[id].已签+=r['已签']||0;dormMonth2[id].差旅+=r['差旅订单数']||0;});
+            var zb={};
+            Object.values(dormMonth2).filter(function(d){return(d.已签+d.差旅)===0;}).forEach(function(d){ 
+                var b=d.BU;
+                if(!zb[b]) zb[b]=0;
+                zb[b]++;
+            });
+            var zl=Object.keys(zb).sort(function(a,b){return zb[b]-zb[a];}),
+                zv=zl.map(function(b){return zb[b];});
+            var zc=document.getElementById('zeroBuChart');
+            if(zc){ 
+                if(charts.zeroBu) charts.zeroBu.destroy();
+                charts.zeroBu=new Chart(zc.getContext('2d'),{
+                    type:'bar',
+                    data:{labels:zl.map(function(l){return l.replace('亚信科技','');}),
+                          datasets:[{label:'0签到宿舍数',data:zv,backgroundColor:'#b89f7c'}]},
+                    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}
+                });
+            }
+        }
+        
+        function updateTable() {
+            var dormGroups = {};
+            filteredData.forEach(function(r){ 
+                var id = r['dorm_id'];
+                if(!dormGroups[id]) {
+                    dormGroups[id] = {
+                        dorm_id: id,
+                        BU: r['BU'],
+                        省份: r['省份'],
+                        城市: r['城市'],
+                        床位: 0, // 与renderLowEffChart函数保持一致
+                        床位数组: [], // 用于计算平均值
+                        已签: 0,
+                        差旅: 0,
+                        月租金: 0,
+                        管理员: r['宿舍管理员'] || '未知'
+                    };
+                }
+                dormGroups[id].床位 += r['床位数'] || 0; // 与renderLowEffChart函数保持一致
+                dormGroups[id].床位数组.push(r['床位数'] || 0);
+                dormGroups[id].已签 += r['已签'] || 0;
+                dormGroups[id].差旅 += r['差旅订单数'] || 0;
+                dormGroups[id].月租金 += r['月租金'] || 0;
+            });
+            
+            var dormList = Object.values(dormGroups).map(function(dorm){ 
+                var totalCheckin = dorm.已签 + dorm.差旅;
+                // 计算床位平均值，用于表格显示
+                var avgBeds = dorm.床位数组.length > 0 ? dorm.床位数组.reduce(function(a, b){ return a + b; }, 0) / dorm.床位数组.length : 0;
+                // 使用床位总和计算签到率，与renderLowEffChart函数保持一致
+                var checkinRate = dorm.床位 > 0 ? totalCheckin / dorm.床位 : 0;
+                var daysInMonth = 30; // 默认为30天
+                var dailyCost = dorm.床位 > 0 ? (dorm.月租金 / dorm.床位) / daysInMonth : 0;
+                var vacantBeds = Math.max(0, dorm.床位 - totalCheckin);
+                var vacancyCost = vacantBeds * dailyCost;
+                return {
+                    ...dorm,
+                    床位: avgBeds, // 表格显示使用平均值
+                    月均入住率: checkinRate,
+                    月空置成本: vacancyCost
+                };
+            });
+            
+            var redDorms = dormList.filter(function(dorm){ return dorm.月均入住率 < 0.36; });
+            var orangeDorms = dormList.filter(function(dorm){ return dorm.月均入住率 >= 0.36 && dorm.月均入住率 < 0.5; });
+            
+            var lowEffDorms = redDorms.concat(orangeDorms);
+            var lowEffRent = lowEffDorms.reduce(function(sum, dorm){ return sum + dorm.月租金; }, 0);
+            var lowEffCost = lowEffDorms.reduce(function(sum, dorm){ return sum + dorm.月空置成本; }, 0);
+            
+            document.getElementById('redDormCount').textContent = redDorms.length + '间';
+            document.getElementById('orangeDormCount').textContent = orangeDorms.length + '间';
+            document.getElementById('lowEffRent').textContent = '¥' + Math.round(lowEffRent).toLocaleString();
+            document.getElementById('lowEffCost').textContent = '¥' + Math.round(lowEffCost).toLocaleString();
+            
+            document.getElementById('redDormTable').innerHTML = redDorms.map(function(dorm){ 
+                return '<tr style="background:#ffe5e5"><td style="color:#C9393A;font-weight:600">'+dorm.dorm_id+'</td><td>'+dorm.BU+'</td><td>'+dorm.城市+'</td><td>'+Math.round(dorm.床位)+'</td><td>'+dorm.管理员+'</td><td style="color:#C9393A">'+(dorm.月均入住率*100).toFixed(1)+'%</td><td>¥'+Math.round(dorm.月租金).toLocaleString()+'</td><td>¥'+Math.round(dorm.月空置成本).toLocaleString()+'</td></tr>';
+            }).join('');
+            
+            document.getElementById('orangeDormTable').innerHTML = orangeDorms.map(function(dorm){ 
+                return '<tr style="background:#fff3e0"><td style="color:#E8832A;font-weight:600">'+dorm.dorm_id+'</td><td>'+dorm.BU+'</td><td>'+dorm.城市+'</td><td>'+Math.round(dorm.床位)+'</td><td>'+dorm.管理员+'</td><td style="color:#E8832A">'+(dorm.月均入住率*100).toFixed(1)+'%</td><td>¥'+Math.round(dorm.月租金).toLocaleString()+'</td><td>¥'+Math.round(dorm.月空置成本).toLocaleString()+'</td></tr>';
+            }).join('');
+        }
+        
+        function renderLowEffChart() {
+            var dormGroups = {};
+            filteredData.forEach(function(r){ 
+                var id = r['dorm_id'];
+                if(!dormGroups[id]) {
+                    dormGroups[id] = {
+                        dorm_id: id,
+                        BU: r['BU'],
+                        床位: 0,
+                        已签: 0,
+                        差旅: 0
+                    };
+                }
+                dormGroups[id].床位 += r['床位数'] || 0;
+                dormGroups[id].已签 += r['已签'] || 0;
+                dormGroups[id].差旅 += r['差旅订单数'] || 0;
+            });
+            
+            var redBuMap = {};
+            Object.values(dormGroups).forEach(function(dorm){ 
+                var totalCheckin = dorm.已签 + dorm.差旅;
+                var checkinRate = dorm.床位 > 0 ? totalCheckin / dorm.床位 : 0;
+                if (checkinRate < 0.36) {
+                    if (!redBuMap[dorm.BU]) redBuMap[dorm.BU] = 0;
+                    redBuMap[dorm.BU]++;
+                }
+            });
+            
+            var redBuLabels = Object.keys(redBuMap).sort(function(a, b){ return redBuMap[b] - redBuMap[a]; });
+            var redBuData = redBuLabels.map(function(b){ return redBuMap[b]; });
+            var redChart = document.getElementById('lowEffRedChart');
+            if (redChart) {
+                if(charts.lowEffRed) charts.lowEffRed.destroy();
+                charts.lowEffRed = new Chart(redChart.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: redBuLabels.map(function(l){ return l.replace('亚信科技', ''); }),
+                        datasets: [{
+                            label: '红色低效宿舍数',
+                            data: redBuData,
+                            backgroundColor: '#C9393A',
+                            borderColor: '#C9393A',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+            
+            var orangeBuMap = {};
+            Object.values(dormGroups).forEach(function(dorm){ 
+                var totalCheckin = dorm.已签 + dorm.差旅;
+                var checkinRate = dorm.床位 > 0 ? totalCheckin / dorm.床位 : 0;
+                if (checkinRate >= 0.36 && checkinRate < 0.5) {
+                    if (!orangeBuMap[dorm.BU]) orangeBuMap[dorm.BU] = 0;
+                    orangeBuMap[dorm.BU]++;
+                }
+            });
+            
+            var orangeBuLabels = Object.keys(orangeBuMap).sort(function(a, b){ return orangeBuMap[b] - orangeBuMap[a]; });
+            var orangeBuData = orangeBuLabels.map(function(b){ return orangeBuMap[b]; });
+            var orangeChart = document.getElementById('lowEffOrangeChart');
+            if (orangeChart) {
+                if(charts.lowEffOrange) charts.lowEffOrange.destroy();
+                charts.lowEffOrange = new Chart(orangeChart.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: orangeBuLabels.map(function(l){ return l.replace('亚信科技', ''); }),
+                        datasets: [{
+                            label: '橙色低效宿舍数',
+                            data: orangeBuData,
+                            backgroundColor: '#E8832A',
+                            borderColor: '#E8832A',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+        }
+        
+        function exportToCSV() {
+            var headers = ['宿舍编码', 'BU', '省份', '城市', '床位数', '已签', '差旅订单数', '本地订单数', '订单总数', '月租金', '本地员工', '本地已签数', '面积', '总预订率', '签到入住率', '空置率', '月空置成本'];
+            var rows = filteredData.map(function(row) {
+                return [
+                    row['dorm_id'],
+                    row['BU'],
+                    row['省份'],
+                    row['城市'],
+                    row['床位数'],
+                    row['已签'],
+                    row['差旅订单数'],
+                    row['本地订单数'],
+                    row['订单总数'],
+                    row['月租金'],
+                    row['本地员工'],
+                    row['本地已签数'],
+                    row['面积'],
+                    (row['总预订率'] * 100).toFixed(1) + '%',
+                    (row['签到入住率'] * 100).toFixed(1) + '%',
+                    (row['空置率'] * 100).toFixed(1) + '%',
+                    row['_vacancy_cost']
+                ];
+            });
+            
+            var csvContent = headers.join(',') + '\n' + rows.map(function(row) {
+                return row.map(function(cell) {
+                    return '"' + cell + '"';
+                }).join(',');
+            }).join('\n');
+            
+            var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            var link = document.createElement('a');
+            var url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', '宿舍管理数据.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+        
+        window.addEventListener('beforeunload', function() {
+            Object.values(charts).forEach(function(chart) {
+                if (chart && chart.destroy) chart.destroy();
+            });
+        });
+    </script>
+</body>
+</html>
